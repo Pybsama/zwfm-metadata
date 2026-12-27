@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"text/template"
 	"text/template/parse"
@@ -19,6 +20,9 @@ import (
 
 // urlEscapeFunc is the template function that parseURLTemplate adds to each action.
 const urlEscapeFunc = "urlEscape"
+
+// A template action may contain a printf format that is not a URL escape.
+var templateAction = regexp.MustCompile(`(?s)\{\{.*?\}\}`)
 
 // URLOutput sends metadata via configurable HTTP GET or POST requests.
 type URLOutput struct {
@@ -42,10 +46,10 @@ func NewURLOutput(name string, settings config.URLOutputConfig) (*URLOutput, err
 		return nil, fmt.Errorf("method must be GET or POST, got %q", settings.Method)
 	}
 
-	// A GET template can contain printf formats that are not URL escapes.
 	staticURL := settings.URL
 	if settings.Method == http.MethodGet {
-		staticURL, _, _ = strings.Cut(settings.URL, "{{")
+		// The placeholder is valid in a path or query, but not a host or port.
+		staticURL = templateAction.ReplaceAllString(settings.URL, "{}")
 	}
 	if err := utils.ValidateHTTPURL(staticURL); err != nil {
 		return nil, err

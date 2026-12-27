@@ -152,10 +152,9 @@ func TestURLOutputEncodesLiteralQuerySpaces(t *testing.T) {
 }
 
 func TestURLOutputAllowsPrintfInGETPath(t *testing.T) {
+	var escapedPath string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if got := r.URL.EscapedPath(); got != "/track/A%2FB%20C" {
-			t.Errorf("escaped path = %q", got)
-		}
+		escapedPath = r.URL.EscapedPath()
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	t.Cleanup(server.Close)
@@ -169,10 +168,20 @@ func TestURLOutputAllowsPrintfInGETPath(t *testing.T) {
 	if err := output.Send(&core.StructuredText{Title: "A/B CD"}); err != nil {
 		t.Fatal(err)
 	}
+	if want := "/track/A%2FB%20C"; escapedPath != want {
+		t.Errorf("escaped path = %q, want %q", escapedPath, want)
+	}
 }
 
 func TestURLOutputChecksLiteralURLBeforeGETTemplate(t *testing.T) {
-	for _, raw := range []string{"ftp://example.com/{{.title}}", "https:///{{.title}}", "https://example.com/%zz/{{.title}}"} {
+	for _, raw := range []string{
+		"ftp://example.com/{{.title}}",
+		"https:///{{.title}}",
+		"https://example.com/%zz/{{.title}}",
+		"http://127.0.0.1:8080{{.title}}",
+		"http://127.0.0.1:{{.source}}/x",
+		"http://127.0.0.1:8080/{{.title}}/%zz",
+	} {
 		if _, err := NewURLOutput("test", config.URLOutputConfig{URL: raw, Method: http.MethodGet}); err == nil {
 			t.Errorf("accepted invalid URL %q", raw)
 		}

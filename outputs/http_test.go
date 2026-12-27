@@ -33,7 +33,9 @@ func TestHTTPOutputEndpoints(t *testing.T) {
 		t.Fatalf("status before Send = %d, want %d", beforeSend.Code, http.StatusNoContent)
 	}
 
-	if beforeSend.Header().Get("Access-Control-Allow-Origin") != "*" {
+	beforeResponse := beforeSend.Result()
+	_ = beforeResponse.Body.Close()
+	if beforeResponse.Header.Get("Access-Control-Allow-Origin") != "*" {
 		t.Error("missing CORS header before the first update")
 	}
 
@@ -69,14 +71,27 @@ func TestHTTPOutputEndpoints(t *testing.T) {
 }
 
 func TestXMLReplacesInvalidCharacters(t *testing.T) {
-	body := buildXMLString(&UniversalMetadata{Title: "中文 BLØF\x01 & <live>"})
+	input := UniversalMetadata{
+		Title:             "中文 BLØF\x01 & <live>",
+		Artist:            "Simon & Garfunkel",
+		FormattedMetadata: "<studio> & live",
+	}
+	body := buildXMLString(&input)
 	var metadata struct {
-		Title string `xml:"title"`
+		Title             string `xml:"title"`
+		Artist            string `xml:"artist"`
+		FormattedMetadata string `xml:"formatted_metadata"`
 	}
 	if err := xml.Unmarshal([]byte(body), &metadata); err != nil {
 		t.Fatal(err)
 	}
 	if metadata.Title != "中文 BLØF\uFFFD & <live>" {
 		t.Errorf("decoded title = %q", metadata.Title)
+	}
+	if metadata.Artist != input.Artist {
+		t.Errorf("decoded artist = %q, want %q", metadata.Artist, input.Artist)
+	}
+	if metadata.FormattedMetadata != input.FormattedMetadata {
+		t.Errorf("decoded formatted metadata = %q, want %q", metadata.FormattedMetadata, input.FormattedMetadata)
 	}
 }

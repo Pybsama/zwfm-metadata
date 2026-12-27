@@ -722,7 +722,7 @@ Serves metadata via GET endpoints with multiple response formats
 
 ##### Response Types
 - **JSON**: Standard metadata object or the mapped object. Even a single mapped field keeps its key.
-- **XML**: XML with escaped content
+- **XML**: The built-in XML escapes metadata. A mapping with a single text field is sent as written, so the template must escape its own XML content.
 - **Plaintext**: The formatted metadata text in UTF-8
 
 If a payload template fails during an update, its field is empty. This applies to HTTP, WebSocket and URL POST mappings.
