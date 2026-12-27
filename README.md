@@ -623,7 +623,7 @@ For GET requests, every printed value is automatically URL-encoded. This means s
 - Template: `?title={{.title}}&artist={{.artist}}`
 - Result: `?title=Rock+%26+Roll&artist=AC%2FDC`
 
-Keep each template block on one side of the first `?`, and use `printf` only after it. Other URLs are refused at startup.
+Keep each template block on one side of the first `?`, and use `printf` only after it.
 
 **Examples:**
 
