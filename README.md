@@ -651,6 +651,8 @@ The output automatically:
 
 Note: ODR-PadEnc automatically re-reads DL files before each transmission. It cuts the encoded text at 128 bytes, which is 128 characters in its default encoding. It leaves the tags as they are, so a tag in a longer text can be wrong or missing.
 
+The file is created with the first text and keeps its last text after a restart. ODR-PadEnc sends no label while the file is missing.
+
 #### Stereo Tool Output
 
 Updates Stereo Tool's RDS RadioText and streaming song metadata.
