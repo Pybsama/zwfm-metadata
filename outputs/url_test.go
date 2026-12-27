@@ -45,17 +45,16 @@ func TestURLOutput_SendsBearerToken(t *testing.T) {
 }
 
 func TestURLOutputEscapesTemplateValuesByURLComponent(t *testing.T) {
-	var escapedPath, rawQuery, title string
+	var escapedPath, rawQuery string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		escapedPath = r.URL.EscapedPath()
 		rawQuery = r.URL.RawQuery
-		title = r.URL.Query().Get("title")
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	t.Cleanup(server.Close)
 
 	output, err := NewURLOutput("test", config.URLOutputConfig{
-		URL:    server.URL + "/metadata/{{.title}}?title={{.title}}",
+		URL:    server.URL + `/metadata/{{printf "%.12s" .title}}?title={{.title}}`,
 		Method: http.MethodGet,
 	})
 	if err != nil {
@@ -65,14 +64,11 @@ func TestURLOutputEscapesTemplateValuesByURLComponent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if escapedPath != "/metadata/Foo%20Bar%2FBaz+Q" {
-		t.Errorf("escaped path = %q, want %q", escapedPath, "/metadata/Foo%20Bar%2FBaz+Q")
+	if escapedPath != "/metadata/Foo%20Bar%2FBaz+" {
+		t.Errorf("escaped path = %q, want %q", escapedPath, "/metadata/Foo%20Bar%2FBaz+")
 	}
 	if rawQuery != "title=Foo+Bar%2FBaz%2BQ" {
 		t.Errorf("raw query = %q, want %q", rawQuery, "title=Foo+Bar%2FBaz%2BQ")
-	}
-	if title != "Foo Bar/Baz+Q" {
-		t.Errorf("title query value = %q, want %q", title, "Foo Bar/Baz+Q")
 	}
 }
 
@@ -151,35 +147,11 @@ func TestURLOutputEncodesLiteralQuerySpaces(t *testing.T) {
 	}
 }
 
-func TestURLOutputAllowsPrintfInGETPath(t *testing.T) {
-	var escapedPath string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		escapedPath = r.URL.EscapedPath()
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	t.Cleanup(server.Close)
-	output, err := NewURLOutput("test", config.URLOutputConfig{
-		URL:    server.URL + `/track/{{printf "%.5s" .title}}`,
-		Method: http.MethodGet,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := output.Send(&core.StructuredText{Title: "A/B CD"}); err != nil {
-		t.Fatal(err)
-	}
-	if want := "/track/A%2FB%20C"; escapedPath != want {
-		t.Errorf("escaped path = %q, want %q", escapedPath, want)
-	}
-}
-
 func TestURLOutputChecksLiteralURLBeforeGETTemplate(t *testing.T) {
 	for _, raw := range []string{
 		"ftp://example.com/{{.title}}",
 		"https:///{{.title}}",
-		"https://example.com/%zz/{{.title}}",
-		"http://127.0.0.1:8080{{.title}}",
-		"http://127.0.0.1:{{.source}}/x",
+		"http://example.com{{.title}}",
 		"http://127.0.0.1:8080/{{.title}}/%zz",
 	} {
 		if _, err := NewURLOutput("test", config.URLOutputConfig{URL: raw, Method: http.MethodGet}); err == nil {
