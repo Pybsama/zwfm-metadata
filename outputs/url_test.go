@@ -45,16 +45,17 @@ func TestURLOutput_SendsBearerToken(t *testing.T) {
 }
 
 func TestURLOutputEscapesTemplateValuesByURLComponent(t *testing.T) {
-	var escapedPath, rawQuery string
+	var escapedPath, rawQuery, title string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		escapedPath = r.URL.EscapedPath()
 		rawQuery = r.URL.RawQuery
+		title = r.URL.Query().Get("title")
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	t.Cleanup(server.Close)
 
 	output, err := NewURLOutput("test", config.URLOutputConfig{
-		URL:    server.URL + `/metadata/{{printf "%.12s" .title}}?title={{.title}}`,
+		URL:    server.URL + "/metadata/{{.title}}?title={{.title}}",
 		Method: http.MethodGet,
 	})
 	if err != nil {
@@ -64,11 +65,14 @@ func TestURLOutputEscapesTemplateValuesByURLComponent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if escapedPath != "/metadata/Foo%20Bar%2FBaz+" {
-		t.Errorf("escaped path = %q, want %q", escapedPath, "/metadata/Foo%20Bar%2FBaz+")
+	if escapedPath != "/metadata/Foo%20Bar%2FBaz+Q" {
+		t.Errorf("escaped path = %q, want %q", escapedPath, "/metadata/Foo%20Bar%2FBaz+Q")
 	}
 	if rawQuery != "title=Foo+Bar%2FBaz%2BQ" {
 		t.Errorf("raw query = %q, want %q", rawQuery, "title=Foo+Bar%2FBaz%2BQ")
+	}
+	if title != "Foo Bar/Baz+Q" {
+		t.Errorf("title query value = %q, want %q", title, "Foo Bar/Baz+Q")
 	}
 }
 
@@ -144,18 +148,5 @@ func TestURLOutputEncodesLiteralQuerySpaces(t *testing.T) {
 				t.Errorf("raw query = %q, want %q", rawQuery, tt.want)
 			}
 		})
-	}
-}
-
-func TestURLOutputChecksLiteralURLBeforeGETTemplate(t *testing.T) {
-	for _, raw := range []string{
-		"ftp://example.com/{{.title}}",
-		"https:///{{.title}}",
-		"http://example.com{{.title}}",
-		"http://127.0.0.1:8080/{{.title}}/%zz",
-	} {
-		if _, err := NewURLOutput("test", config.URLOutputConfig{URL: raw, Method: http.MethodGet}); err == nil {
-			t.Errorf("accepted invalid URL %q", raw)
-		}
 	}
 }

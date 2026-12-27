@@ -615,8 +615,6 @@ Conditional logic (built-in):
 - `{{or .empty .title}}` - Use first non-empty value
 - `{{and .artist .title}}` - Check if both values exist
 
-Keep each template block on one side of the first `?`. The path and query are parsed separately.
-
 **Automatic URL Encoding for GET Requests:**
 
 For GET requests, every printed value is automatically URL-encoded. This means special characters like `&`, `?`, `=`, `#` are handled safely without manual intervention:
@@ -624,6 +622,8 @@ For GET requests, every printed value is automatically URL-encoded. This means s
 - With `title: "Rock & Roll"` and `artist: "AC/DC"`
 - Template: `?title={{.title}}&artist={{.artist}}`
 - Result: `?title=Rock+%26+Roll&artist=AC%2FDC`
+
+Keep each template block on one side of the first `?`, and use `printf` only after it. Other URLs are refused at startup.
 
 **Examples:**
 
@@ -720,9 +720,9 @@ Serves metadata via GET endpoints with multiple response formats
 - `payloadMapping` (optional) - Custom response structure (see [Custom Payload Mapping](#custom-payload-mapping))
 
 ##### Response Types
-- **JSON**: Standard metadata object or the mapped object. Even a single mapped field keeps its key.
-- **XML**: The built-in XML escapes metadata. A mapping with a single text field is sent as written, so the template must escape its own XML content.
-- **Plaintext**: The formatted metadata text in UTF-8
+- **JSON**: Standard metadata object with all fields
+- **XML**: XML with escaped content
+- **Plaintext**: Just the formatted metadata text
 
 #### WebSocket Output
 
@@ -882,7 +882,6 @@ Updates Stereo Tool's RDS RadioText and streaming song metadata.
 - **Nested objects**: Create complex JSON structures with nested mappings
 - **Arrays of objects**: Template strings inside objects in arrays are expanded; non-object array values are copied as-is
 - **Mixed templates**: Combine static text with fields, e.g., `"Now playing: {{.title}}"`
-- **Execution errors**: If a template fails during an update, its field is empty
 
 #### Available Fields
 - `{{.formatted_metadata}}` - The formatted text after applying formatters
