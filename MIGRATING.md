@@ -54,7 +54,7 @@ V3 centralizes more validation at startup and rejects invalid or ambiguous setti
 - unknown HTTP `responseType` values; and
 - invalid payload templates.
 
-An HTTP endpoint that used `"responseType": "custom"` with a payload mapping must use `"responseType": "json"` in v3. The payload mapping itself is unchanged.
+An HTTP endpoint that used `"responseType": "custom"` with a payload mapping must use `"responseType": "json"` in v3. When a JSON mapping has a single string field, read the value by its key. For example, a mapping with only a `track` field returns `{"track":"Song"}` where clients previously received `"Song"`.
 
 The existing validation for URL schemes, polling intervals, HTTP methods, and URL templates still applies.
 

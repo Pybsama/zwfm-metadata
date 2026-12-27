@@ -1,6 +1,7 @@
 package outputs
 
 import (
+	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,6 +17,8 @@ func TestHTTPOutputEndpoints(t *testing.T) {
 		{Path: "/metadata.json", ResponseType: "json"},
 		{Path: "/metadata.xml", ResponseType: "xml"},
 		{Path: "/metadata.txt", ResponseType: "plaintext"},
+		{Path: "/single", ResponseType: "json", PayloadMapping: map[string]any{"track": "{{.title}}"}},
+		{Path: "/single.txt", ResponseType: "text", PayloadMapping: map[string]any{"track": "{{.title}}"}},
 		{Path: "/mapped", ResponseType: "json", PayloadMapping: map[string]any{"track": "{{.title}}", "station": "Test"}},
 	}})
 	if err != nil {
@@ -30,6 +33,10 @@ func TestHTTPOutputEndpoints(t *testing.T) {
 		t.Fatalf("status before Send = %d, want %d", beforeSend.Code, http.StatusNoContent)
 	}
 
+	if beforeSend.Header().Get("Access-Control-Allow-Origin") != "*" {
+		t.Error("missing CORS header before the first update")
+	}
+
 	metadata := &core.Metadata{Artist: "Artist", Title: "Title", UpdatedAt: time.Date(2026, 9, 11, 12, 0, 0, 0, time.UTC)}
 	if err := output.Send(core.NewStructuredText(metadata)); err != nil {
 		t.Fatal(err)
@@ -42,7 +49,9 @@ func TestHTTPOutputEndpoints(t *testing.T) {
 	}{
 		{path: "/metadata.json", contentType: "application/json", body: `"title":"Title"`},
 		{path: "/metadata.xml", contentType: "application/xml", body: "<title>Title</title>"},
-		{path: "/metadata.txt", contentType: "text/plain", body: "Artist - Title"},
+		{path: "/metadata.txt", contentType: "text/plain; charset=utf-8", body: "Artist - Title"},
+		{path: "/single", contentType: "application/json", body: `{"track":"Title"}`},
+		{path: "/single.txt", contentType: "text/plain; charset=utf-8", body: "Title"},
 		{path: "/mapped", contentType: "application/json", body: `"track":"Title"`},
 	}
 	for _, tt := range tests {
@@ -56,5 +65,18 @@ func TestHTTPOutputEndpoints(t *testing.T) {
 				t.Error("missing CORS header")
 			}
 		})
+	}
+}
+
+func TestXMLReplacesInvalidCharacters(t *testing.T) {
+	body := buildXMLString(&UniversalMetadata{Title: "中文 BLØF\x01 & <live>"})
+	var metadata struct {
+		Title string `xml:"title"`
+	}
+	if err := xml.Unmarshal([]byte(body), &metadata); err != nil {
+		t.Fatal(err)
+	}
+	if metadata.Title != "中文 BLØF\uFFFD & <live>" {
+		t.Errorf("decoded title = %q", metadata.Title)
 	}
 }

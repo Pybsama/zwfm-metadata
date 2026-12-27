@@ -42,7 +42,12 @@ func NewURLOutput(name string, settings config.URLOutputConfig) (*URLOutput, err
 		return nil, fmt.Errorf("method must be GET or POST, got %q", settings.Method)
 	}
 
-	if err := utils.ValidateHTTPURL(settings.URL); err != nil {
+	// A GET template can contain printf formats that are not URL escapes.
+	staticURL := settings.URL
+	if settings.Method == http.MethodGet {
+		staticURL, _, _ = strings.Cut(settings.URL, "{{")
+	}
+	if err := utils.ValidateHTTPURL(staticURL); err != nil {
 		return nil, err
 	}
 

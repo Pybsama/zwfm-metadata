@@ -12,6 +12,11 @@ func TestPayloadMapperMapPayload(t *testing.T) {
 		want    map[string]any
 	}{
 		{
+			name:    "failed execution returns neither partial output nor the template",
+			mapping: map[string]any{"track": `Song: {{slice .title 0 30}}`, "artist": "{{.artist}}"},
+			want:    map[string]any{"track": "", "artist": "Test Artist"},
+		},
+		{
 			name: "objects in arrays expand templates",
 			mapping: map[string]any{
 				"event": map[string]any{

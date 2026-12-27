@@ -615,6 +615,9 @@ Conditional logic (built-in):
 - `{{or .empty .title}}` - Use first non-empty value
 - `{{and .artist .title}}` - Check if both values exist
 
+Keep each template block on one side of the first `?`. The path and query are parsed separately.
+For example, write `/now?{{if .artist}}artist={{.artist}}{{end}}` so the conditional stays in the query.
+
 **Automatic URL Encoding for GET Requests:**
 
 For GET requests, every printed value is automatically URL-encoded. This means special characters like `&`, `?`, `=`, `#` are handled safely without manual intervention:
@@ -718,9 +721,11 @@ Serves metadata via GET endpoints with multiple response formats
 - `payloadMapping` (optional) - Custom response structure (see [Custom Payload Mapping](#custom-payload-mapping))
 
 ##### Response Types
-- **JSON**: Standard metadata object with all fields
+- **JSON**: Standard metadata object or the mapped object. Even a single mapped field keeps its key.
 - **XML**: XML with escaped content
-- **Plaintext**: Just the formatted metadata text
+- **Plaintext**: The formatted metadata text in UTF-8
+
+If a payload template fails during an update, its field is empty. This applies to HTTP, WebSocket and URL POST mappings.
 
 #### WebSocket Output
 
